@@ -1,0 +1,34 @@
+name: Inspect Repository Structure
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Directory tree
+        run: |
+          echo "=== FILES ==="
+          find . -maxdepth 3 -not -path '*/.*' | sort
+
+      - name: Submodules and Git info
+        run: |
+          echo "=== SUBMODULES ==="
+          git submodule status || true
+          echo "=== ROOT FILES ==="
+          ls -la
+
+      - name: Print CMakeLists and build configs
+        run: |
+          echo "=== CMakeLists.txt ==="
+          cat CMakeLists.txt || echo "No root CMakeLists.txt"
+          echo "=== CMakePresets.json ==="
+          cat CMakePresets.json || true
+          echo "=== README.md ==="
+          head -n 120 README.md || true
