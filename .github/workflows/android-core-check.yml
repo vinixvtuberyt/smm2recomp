@@ -1,0 +1,54 @@
+name: Android ARM64 Core Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android-core:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain 1.99.0 with Android target
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.0"
+          targets: aarch64-linux-android
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Configure Cargo linker for aarch64-linux-android
+        run: |
+          mkdir -p .cargo
+          NDK_BIN="${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          cat << EOF > .cargo/config.toml
+          [target.aarch64-linux-android]
+          ar = "$NDK_BIN/llvm-ar"
+          linker = "$NDK_BIN/aarch64-linux-android26-clang"
+          EOF
+
+      - name: Build workspace libraries for Android ARM64
+        env:
+          CC_aarch64_linux_android: "${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          CXX_aarch64_linux_android: "${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          AR_aarch64_linux_android: "${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+        run: |
+          cargo build --release --target aarch64-linux-android --workspace --exclude mmk-cli
+
+      - name: Inspect root directory structure
+        working-directory: .
+        run: |
+          echo "=== ROOT STRUCTURE ==="
+          find . -maxdepth 3 -not -path '*/.*' -not -path './core/target*' | sort
