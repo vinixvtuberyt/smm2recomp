@@ -39,10 +39,10 @@ jobs:
           mkdir -p /tmp/android-deps /tmp/android-work
           bash recomp/tools/android_deps.sh /tmp/android-deps /tmp/android-work
 
-      - name: Compile runtime objects for android-arm64
+      - name: Compile runtime objects and link libmain.so for android-arm64
         env:
           ANDROID_NDK: "${{ steps.setup-ndk.outputs.ndk-path }}"
           ANDROID_API: "33"
           DEPS: /tmp/android-deps
         run: |
-          make -C recomp TARGET=android-arm64 GAME=smm2 DEPS=/tmp/android-deps -j4 runtime-objs
+          make -C recomp TARGET=android-arm64 GAME=smm2 DEPS=/tmp/android-deps -j4 build/smm2-android-arm64-0x800000000/libmain.so
