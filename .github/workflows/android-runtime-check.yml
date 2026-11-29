@@ -1,0 +1,39 @@
+name: Android ARM64 Runtime Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check-android-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build curl git python3 make
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools-version: 35.0.0
+          ndk-version: r27c
+
+      - name: Build Android dependencies (SDL3, shaderc, VMA)
+        env:
+          JOBS: "4"
+        run: |
+          mkdir -p /tmp/android-deps /tmp/android-work
+          bash recomp/tools/android_deps.sh /tmp/android-deps /tmp/android-work
+
+      - name: Compile runtime objects for android-arm64
+        env:
+          ANDROID_API: "33"
+          DEPS: /tmp/android-deps
+        run: |
+          make -C recomp TARGET=android-arm64 GAME=smm2 DEPS=/tmp/android-deps -j4 runtime-objs
