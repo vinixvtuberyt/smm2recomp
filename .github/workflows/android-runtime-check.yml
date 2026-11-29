@@ -20,9 +20,11 @@ jobs:
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 35
-          build-tools-version: 35.0.0
-          ndk-version: r27c
+          accept-android-sdk-licenses: true
+          packages: |
+            ndk;27.2.12479018
+            build-tools;35.0.0
+            platforms;android-35
 
       - name: Build Android dependencies (SDL3, shaderc, VMA)
         env:
