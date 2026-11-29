@@ -17,24 +17,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build curl git python3 make
 
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
         with:
-          accept-android-sdk-licenses: true
-          packages: |
-            ndk;27.2.12479018
-            build-tools;35.0.0
-            platforms;android-35
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Ensure Android SDK platform and build-tools
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build Android dependencies (SDL3, shaderc, VMA)
         env:
           JOBS: "4"
+          ANDROID_NDK: "${{ steps.setup-ndk.outputs.ndk-path }}"
+          ANDROID_API: "33"
         run: |
           mkdir -p /tmp/android-deps /tmp/android-work
           bash recomp/tools/android_deps.sh /tmp/android-deps /tmp/android-work
 
       - name: Compile runtime objects for android-arm64
         env:
+          ANDROID_NDK: "${{ steps.setup-ndk.outputs.ndk-path }}"
           ANDROID_API: "33"
           DEPS: /tmp/android-deps
         run: |
